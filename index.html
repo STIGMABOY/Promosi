@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stok Akun</title>
+  <style>
+    body {
+      background: #0f172a;
+      color: white;
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 20px;
+    }
+    .container {
+      max-width: 900px;
+      margin: auto;
+    }
+    h1 {
+      font-size: 22px;
+      margin-bottom: 20px;
+    }
+    .stok {
+      background: #1e293b;
+      padding: 20px;
+      border-radius: 10px;
+    }
+    .input-area {
+      margin-bottom: 15px;
+    }
+    input, textarea, button {
+      padding: 8px;
+      border: none;
+      border-radius: 5px;
+      margin-bottom: 8px;
+      width: 100%;
+      box-sizing: border-box;
+    }
+    textarea {
+      resize: vertical;
+      min-height: 60px;
+    }
+    button {
+      cursor: pointer;
+      background: #3b82f6;
+      color: white;
+    }
+    button:hover {
+      background: #2563eb;
+    }
+    .list {
+      margin-top: 20px;
+    }
+    .item {
+      background: #334155;
+      padding: 10px;
+      border-radius: 8px;
+      margin-bottom: 8px;
+    }
+    .donasi {
+      text-align: center;
+      margin-top: 20px;
+    }
+    .donasi img {
+      max-width: 200px;
+      border-radius: 10px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>📦 Stok Akun</h1>
+
+    <div class="stok">
+      <div class="input-area">
+        <input type="text" id="Seller" placeholder="Nama Anda Contoh @Aldi...">
+        <input type="text" id="accountName" placeholder="Akun Apa Yang Anda Jual...">
+        <input type="text" id="username" placeholder="Username...">
+        <input type="text" id="price" placeholder="Harga akun (contoh: 50.000)">
+        <textarea id="description" placeholder="Deskripsi akun..."></textarea>
+        <input type="file" id="images" accept="image/*" multiple>
+        <button onclick="addAccount()">Tambah</button>
+      </div>
+
+<!-- QRIS Donasi -->
+<div class="donasi">
+  <p>☕ Dukung dengan donasi via QRIS</p>
+  <img src="./image/QrisAldi.jpg" alt="QRIS Donasi" width="200">
+  <br>
+  <a href="./image/QrisAldi.jpg" download="QrisAldi.jpg" 
+     style="display:inline-block; margin-top:10px; padding:8px 15px; background:#3b82f6; color:white; border-radius:5px; text-decoration:none;">
+     📥 Download QRIS
+  </a>
+</div>
+
+
+      </div>
+
+      <div class="list" id="accountList">
+        <p>Belum ada akun...</p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const webhookURL = "https://discord.com/api/webhooks/1414933831055577178/2G_YTAGj7svGyRSFasS4uu9B91XwZuz38Pxcb_ohpEOdqzEyjf2oXe9Tjw1qKK4s2XQ3"; 
+    let accounts = JSON.parse(localStorage.getItem("accounts")) || [];
+
+    function renderAccounts() {
+      const list = document.getElementById("accountList");
+      if (accounts.length === 0) {
+        list.innerHTML = "<p>Belum ada akun...</p>";
+        return;
+      }
+      list.innerHTML = "";
+      accounts.forEach((acc) => {
+        const div = document.createElement("div");
+        div.className = "item";
+        div.innerHTML = `<b>${acc.name}</b> (${acc.username})<br>
+                         Seller: ${acc.seller}<br>
+                         Harga: Rp ${acc.price}<br>
+                         ${acc.description}`;
+        list.appendChild(div);
+      });
+    }
+
+    async function addAccount() {
+      const seller = document.getElementById("Seller").value.trim();
+      const name = document.getElementById("accountName").value.trim();
+      const username = document.getElementById("username").value.trim();
+      const price = document.getElementById("price").value.trim();
+      const description = document.getElementById("description").value.trim();
+      const files = document.getElementById("images").files;
+
+      if (!seller || !name || !username || !price) {
+        return alert("Seller, Akun Apa Yang Anda jual, Username, dan Harga wajib diisi!");
+      }
+
+      // Simpan lokal
+      accounts.push({ seller, name, username, price, description });
+      localStorage.setItem("accounts", JSON.stringify(accounts));
+      renderAccounts();
+
+      // Buat pesan ke Discord dengan tag @everyone
+      const formData = new FormData();
+      formData.append("payload_json", JSON.stringify({
+        content: `@everyone 📢 Akun baru ditambahkan:\n**Seller:** ${seller}\n**Akun Apa:** ${name}\n**Username:** ${username}\n**Harga:** Rp ${price}\n**Deskripsi:** ${description || "-"}`
+      }));
+
+      // Upload max 30 gambar
+      for (let i = 0; i < Math.min(files.length, 30); i++) {
+        formData.append(`file${i}`, files[i]);
+      }
+
+      // Kirim ke Discord
+      await fetch(webhookURL, {
+        method: "POST",
+        body: formData
+      });
+
+      // Reset input
+      document.getElementById("Seller").value = "";
+      document.getElementById("accountName").value = "";
+      document.getElementById("username").value = "";
+      document.getElementById("price").value = "";
+      document.getElementById("description").value = "";
+      document.getElementById("images").value = "";
+    }
+
+    renderAccounts();
+  </script>
+</body>
+</html>
